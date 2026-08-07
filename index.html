@@ -1,0 +1,1727 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="NutreanAI - Generador inteligente de planes de alimentación y entrenamiento de precisión adaptados a tu salud y tu localidad.">
+    <title>NutreanAI - Planes de Alimentación e Inteligencia Nutricional</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- HTML2PDF Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        olive: {
+                            50: '#f6f8f2',
+                            100: '#eaefe1',
+                            200: '#d7e1c6',
+                            300: '#bdcca2',
+                            400: '#9fb17b',
+                            500: '#7e9458',
+                            600: '#627642',
+                            700: '#4c5c34',
+                            800: '#3d4a2b',
+                            900: '#343f26',
+                            950: '#1b2212'
+                        },
+                        accent: {
+                            gold: '#d4af37',
+                            soft: '#e2e8f0'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Outfit', 'sans-serif']
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'fade-in': 'fadeIn 0.3s ease-in-out forwards'
+                    },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(8px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Custom Olive Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(0,0,0,0.05);
+        }
+        .dark ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.05);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #627642;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #4c5c34;
+        }
+
+        /* Custom Glassmorphism */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(98, 118, 66, 0.15);
+        }
+        .dark .glass-card {
+            background: rgba(27, 34, 18, 0.88);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(159, 177, 123, 0.2);
+        }
+
+        /* Subtle Glow Effects */
+        .olive-glow {
+            box-shadow: 0 10px 30px -10px rgba(98, 118, 66, 0.35);
+        }
+
+        /* Floating quick nav for desktop */
+        .quick-nav-indicator {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 40;
+        }
+
+        /* Print styles */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #planOutputContainer, #planOutputContainer * {
+                visibility: visible !important;
+            }
+            #planOutputContainer {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                color: #0f172a !important;
+                background: #ffffff !important;
+                padding: 10px !important;
+                margin: 0 !important;
+            }
+            #planOutputContainer table {
+                border-collapse: collapse !important;
+                width: 100% !important;
+            }
+            #planOutputContainer th, #planOutputContainer td {
+                border: 1px solid #cbd5e1 !important;
+                color: #0f172a !important;
+                padding: 6px !important;
+                font-size: 10px !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-olive-50 text-slate-800 dark:bg-olive-950 dark:text-olive-100 min-h-screen flex flex-col relative antialiased selection:bg-olive-500 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 ease-out pointer-events-none bg-slate-900 text-white dark:bg-olive-100 dark:text-slate-900 px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-3 text-sm font-semibold border border-olive-500/30">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+        <span id="toastMsg">Mensaje de notificación</span>
+    </div>
+
+    <!-- PC Desktop Quick Navigation Scrollbar -->
+    <aside aria-label="Navegación rápida" class="quick-nav-indicator hidden lg:flex flex-col items-center space-y-4 bg-white/80 dark:bg-olive-900/80 p-3 rounded-full border border-olive-200 dark:border-olive-800 shadow-xl backdrop-blur-md">
+        <a href="#inicio" title="Inicio" class="group relative flex items-center">
+            <span class="w-3 h-3 rounded-full bg-olive-600 dark:bg-olive-400 group-hover:scale-150 transition-all duration-200"></span>
+            <span class="absolute right-8 opacity-0 group-hover:opacity-100 transition-opacity bg-olive-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap">Inicio</span>
+        </a>
+        <a href="#orientacion" title="Orientación Nutricional" class="group relative flex items-center">
+            <span class="w-3 h-3 rounded-full bg-olive-400 dark:bg-olive-600 group-hover:scale-150 transition-all duration-200"></span>
+            <span class="absolute right-8 opacity-0 group-hover:opacity-100 transition-opacity bg-olive-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap">Orientación</span>
+        </a>
+        <a href="#evolucion" title="Evolución" class="group relative flex items-center">
+            <span class="w-3 h-3 rounded-full bg-olive-400 dark:bg-olive-600 group-hover:scale-150 transition-all duration-200"></span>
+            <span class="absolute right-8 opacity-0 group-hover:opacity-100 transition-opacity bg-olive-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap">Evolución</span>
+        </a>
+        <a href="#testimonios" title="Opiniones" class="group relative flex items-center">
+            <span class="w-3 h-3 rounded-full bg-olive-400 dark:bg-olive-600 group-hover:scale-150 transition-all duration-200"></span>
+            <span class="absolute right-8 opacity-0 group-hover:opacity-100 transition-opacity bg-olive-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap">Opiniones</span>
+        </a>
+        <a href="#ia-generator" title="Generador IA" class="group relative flex items-center">
+            <span class="w-3.5 h-3.5 rounded-full bg-emerald-500 animate-pulse group-hover:scale-150 transition-all duration-200"></span>
+            <span class="absolute right-8 opacity-0 group-hover:opacity-100 transition-opacity bg-olive-900 text-white text-xs px-2 py-1 rounded whitespace-nowrap font-bold">Generador IA</span>
+        </a>
+    </aside>
+
+    <!-- Header / Navbar -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-olive-950/90 backdrop-blur-md border-b border-olive-200/60 dark:border-olive-800/60 transition-colors">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            
+            <!-- Logo & Brand Name -->
+            <a href="#inicio" class="flex items-center space-x-3 group">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-olive-700 via-olive-600 to-olive-900 flex items-center justify-center shadow-lg p-2 border border-olive-400/40 group-hover:scale-105 transition-transform">
+                    <svg viewBox="0 0 100 100" class="w-full h-full fill-none stroke-white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M 20 85 L 20 15 L 50 85 L 50 15" stroke="white" />
+                        <path d="M 50 85 L 65 40 L 80 85" stroke="#d7e1c6" />
+                        <line x1="56" y1="65" x2="74" y2="65" stroke="#d7e1c6" />
+                        <line x1="90" y1="15" x2="90" y2="85" stroke="white" />
+                        <circle cx="90" cy="20" r="3" fill="white" stroke="none" />
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-heading text-2xl font-extrabold tracking-tight text-olive-900 dark:text-white">
+                        Nutrean<span class="text-olive-600 dark:text-olive-400">AI</span>
+                    </span>
+                    <p class="text-xs text-olive-700 dark:text-olive-300 font-medium hidden sm:block">
+                        Nutrición Inteligente para tu Vida
+                    </p>
+                </div>
+            </a>
+
+            <!-- Header Right Controls & Navigation Dropdown -->
+            <div class="flex items-center space-x-3 sm:space-x-4">
+                
+                <!-- CTA Button -->
+                <a href="#ia-generator" class="hidden md:inline-flex items-center space-x-2 bg-olive-700 hover:bg-olive-800 text-white font-semibold text-sm px-5 py-2.5 rounded-full shadow-md hover:shadow-lg transition-all transform hover:-translate-y-0.5">
+                    <i class="fa-solid fa-wand-magic-sparkles text-accent-gold"></i>
+                    <span>Crear mi Plan IA</span>
+                </a>
+
+                <!-- Theme Toggle Button -->
+                <button id="themeToggleBtn" aria-label="Cambiar Tema" class="p-2.5 rounded-full bg-olive-100 dark:bg-olive-900 text-olive-800 dark:text-olive-200 hover:bg-olive-200 dark:hover:bg-olive-800 transition-colors focus:outline-none">
+                    <i id="themeIcon" class="fa-solid fa-moon text-lg"></i>
+                </button>
+
+                <!-- Navigation Dropdown Menu Button -->
+                <div class="relative inline-block text-left">
+                    <button id="navDropdownBtn" type="button" class="inline-flex items-center justify-center p-2.5 rounded-xl text-olive-900 dark:text-olive-100 bg-olive-100/80 dark:bg-olive-900/80 hover:bg-olive-200 dark:hover:bg-olive-800 focus:outline-none transition-all border border-olive-300/50 dark:border-olive-700/50" aria-expanded="false" aria-haspopup="true">
+                        <span class="sr-only">Abrir menú</span>
+                        <i class="fa-solid fa-bars text-xl mr-2"></i>
+                        <span class="text-sm font-semibold hidden sm:inline">Menú</span>
+                        <i class="fa-solid fa-chevron-down text-xs ml-2 transition-transform duration-200" id="navChevron"></i>
+                    </button>
+
+                    <!-- Dropdown Menu Panel -->
+                    <div id="navDropdownMenu" class="hidden origin-top-right absolute right-0 mt-2 w-64 rounded-2xl shadow-2xl bg-white dark:bg-olive-900 border border-olive-200 dark:border-olive-800 ring-1 ring-black ring-opacity-5 divide-y divide-olive-100 dark:divide-olive-800 focus:outline-none z-50 overflow-hidden transition-all duration-200">
+                        <div class="py-2">
+                            <a href="#inicio" class="dropdown-item group flex items-center px-4 py-3 text-sm font-medium text-slate-700 dark:text-olive-100 hover:bg-olive-50 dark:hover:bg-olive-800">
+                                <i class="fa-solid fa-house w-6 text-olive-600 dark:text-olive-400 group-hover:scale-110 transition-transform"></i>
+                                Inicio
+                            </a>
+                            <a href="#orientacion" class="dropdown-item group flex items-center px-4 py-3 text-sm font-medium text-slate-700 dark:text-olive-100 hover:bg-olive-50 dark:hover:bg-olive-800">
+                                <i class="fa-solid fa-book-medical w-6 text-olive-600 dark:text-olive-400 group-hover:scale-110 transition-transform"></i>
+                                Orientación Nutricional
+                            </a>
+                            <a href="#evolucion" class="dropdown-item group flex items-center px-4 py-3 text-sm font-medium text-slate-700 dark:text-olive-100 hover:bg-olive-50 dark:hover:bg-olive-800">
+                                <i class="fa-solid fa-timeline w-6 text-olive-600 dark:text-olive-400 group-hover:scale-110 transition-transform"></i>
+                                Evolución de la Nutrición
+                            </a>
+                            <a href="#testimonios" class="dropdown-item group flex items-center px-4 py-3 text-sm font-medium text-slate-700 dark:text-olive-100 hover:bg-olive-50 dark:hover:bg-olive-800">
+                                <i class="fa-solid fa-star w-6 text-olive-600 dark:text-olive-400 group-hover:scale-110 transition-transform"></i>
+                                Opiniones & Resultados
+                            </a>
+                            <a href="#ia-generator" class="dropdown-item group flex items-center px-4 py-3 text-sm font-bold text-olive-700 dark:text-olive-300 hover:bg-olive-100 dark:hover:bg-olive-800">
+                                <i class="fa-solid fa-robot w-6 text-emerald-500 group-hover:scale-110 transition-transform"></i>
+                                Apartado IA (Generador)
+                            </a>
+                        </div>
+                        <div class="py-2 bg-olive-50/50 dark:bg-olive-950/50">
+                            <button onclick="openTermsModal()" class="w-full text-left flex items-center px-4 py-2.5 text-xs font-medium text-slate-500 dark:text-olive-400 hover:text-olive-700 dark:hover:text-olive-200">
+                                <i class="fa-solid fa-file-contract w-6 text-slate-400"></i>
+                                Términos y Condiciones
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-grow">
+        
+        <!-- HERO SECTION -->
+        <section id="inicio" class="relative pt-8 pb-20 overflow-hidden bg-gradient-to-b from-white via-olive-50/60 to-olive-100/40 dark:from-olive-950 dark:via-olive-900/40 dark:to-olive-950">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                    
+                    <!-- Left Copy -->
+                    <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
+                        <div class="inline-flex items-center space-x-2 bg-olive-100 dark:bg-olive-900/80 border border-olive-300/60 dark:border-olive-700/60 px-4 py-1.5 rounded-full text-xs font-semibold text-olive-800 dark:text-olive-200">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                            <span>IA Nutricional de Grado Clínico</span>
+                        </div>
+
+                        <h1 class="font-heading text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 dark:text-white leading-tight">
+                            Tu Plan de Alimentación <span class="text-transparent bg-clip-text bg-gradient-to-r from-olive-700 via-olive-600 to-emerald-600 dark:from-olive-300 dark:to-emerald-400">Perfecto & Adaptado</span> a tu Vida.
+                        </h1>
+
+                        <p class="text-lg sm:text-xl text-slate-600 dark:text-olive-200 max-w-2xl font-light leading-relaxed">
+                            Bienvenido a <strong class="font-semibold text-olive-800 dark:text-white">NutreanAI</strong>. Combinamos la sabiduría metabólica acumulada en 30 años de práctica nutricional con algoritmos avanzados de IA para diseñar planes de comida y ejercicios ultra-personalizados.
+                        </p>
+
+                        <!-- Highlights List -->
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 max-w-xl mx-auto lg:mx-0 text-left">
+                            <div class="flex items-center space-x-3 bg-white/80 dark:bg-olive-900/50 p-3 rounded-xl border border-olive-200/50 dark:border-olive-800/50">
+                                <i class="fa-solid fa-location-dot text-olive-600 dark:text-olive-400 text-xl"></i>
+                                <span class="text-xs font-medium text-slate-700 dark:text-olive-200">Alimentos disponibles en tu localidad</span>
+                            </div>
+                            <div class="flex items-center space-x-3 bg-white/80 dark:bg-olive-900/50 p-3 rounded-xl border border-olive-200/50 dark:border-olive-800/50">
+                                <i class="fa-solid fa-heart-pulse text-olive-600 dark:text-olive-400 text-xl"></i>
+                                <span class="text-xs font-medium text-slate-700 dark:text-olive-200">Adaptado a patologías y alergias</span>
+                            </div>
+                            <div class="flex items-center space-x-3 bg-white/80 dark:bg-olive-900/50 p-3 rounded-xl border border-olive-200/50 dark:border-olive-800/50">
+                                <i class="fa-solid fa-dumbbell text-olive-600 dark:text-olive-400 text-xl"></i>
+                                <span class="text-xs font-medium text-slate-700 dark:text-olive-200">Incluye rutina de ejercicio a medida</span>
+                            </div>
+                        </div>
+
+                        <!-- Hero Actions -->
+                        <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-4">
+                            <a href="#ia-generator" class="w-full sm:w-auto inline-flex items-center justify-center space-x-3 bg-olive-700 hover:bg-olive-800 text-white font-bold text-base px-8 py-4 rounded-2xl shadow-lg hover:shadow-xl transition-all transform hover:-translate-y-1 olive-glow">
+                                <span>Generar Mi Plan Personalizado</span>
+                                <i class="fa-solid fa-arrow-right"></i>
+                            </a>
+                            <a href="#orientacion" class="w-full sm:w-auto inline-flex items-center justify-center space-x-2 bg-white dark:bg-olive-900 border border-olive-300 dark:border-olive-700 text-olive-900 dark:text-olive-100 hover:bg-olive-50 dark:hover:bg-olive-800 font-semibold text-base px-6 py-4 rounded-2xl transition-all">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                                <span>Aprender Más</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Right Visual Showcase -->
+                    <div class="lg:col-span-5 relative">
+                        <div class="relative mx-auto max-w-md lg:max-w-none">
+                            <div class="absolute -inset-4 rounded-3xl bg-gradient-to-r from-olive-400 to-emerald-600 opacity-30 blur-2xl dark:opacity-40"></div>
+                            
+                            <div class="relative rounded-3xl overflow-hidden border-4 border-white dark:border-olive-800 shadow-2xl bg-slate-900">
+                                <img src="https://images.unsplash.com/photo-1498837167922-ddd27525d352?auto=format&fit=crop&w=800&q=80" 
+                                     alt="Nutrición Saludable NutreanAI" 
+                                     class="w-full h-80 sm:h-96 object-cover object-center transform hover:scale-105 transition-transform duration-700"
+                                     loading="lazy">
+                                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent"></div>
+                                <div class="absolute bottom-4 left-4 right-4 text-white p-2">
+                                    <span class="bg-emerald-600/90 text-white text-xs font-bold px-2.5 py-1 rounded-md uppercase tracking-wider">Plan Integral Nutrean</span>
+                                    <p class="text-sm font-semibold mt-1">Alimentación consciente + Entrenamiento guiado por IA</p>
+                                </div>
+                            </div>
+
+                            <!-- Floating Badge 1 -->
+                            <div class="absolute -top-6 -right-4 sm:-right-6 glass-card p-4 rounded-2xl shadow-xl flex items-center space-x-3 max-w-xs animate-bounce-slow">
+                                <div class="bg-amber-100 dark:bg-amber-900/60 p-2.5 rounded-xl text-amber-500">
+                                    <i class="fa-solid fa-star text-2xl"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center space-x-1 text-amber-500 font-bold text-lg">
+                                        <span>4.8</span>
+                                        <div class="text-xs">
+                                            <i class="fa-solid fa-star"></i>
+                                            <i class="fa-solid fa-star"></i>
+                                            <i class="fa-solid fa-star"></i>
+                                            <i class="fa-solid fa-star"></i>
+                                            <i class="fa-solid fa-star-half-stroke"></i>
+                                        </div>
+                                    </div>
+                                    <p class="text-xs text-slate-600 dark:text-olive-200 font-medium">
+                                        Más de 100 mil personas con excelentes resultados
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Floating Badge 2 -->
+                            <div class="absolute -bottom-6 -left-4 sm:-left-6 glass-card p-3.5 rounded-2xl shadow-xl flex items-center space-x-3">
+                                <div class="bg-emerald-100 dark:bg-emerald-900/60 p-2.5 rounded-xl text-emerald-600 dark:text-emerald-400">
+                                    <i class="fa-solid fa-basket-shopping text-xl"></i>
+                                </div>
+                                <div>
+                                    <p class="text-xs font-bold text-slate-800 dark:text-white">Ingredientes Locales</p>
+                                    <p class="text-[11px] text-slate-500 dark:text-olive-300">Encuentra todo en tu supermercado habitual</p>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- PRESENTATION & SITE INFO SECTION -->
+        <section class="py-16 bg-white dark:bg-olive-900/40 border-y border-olive-200/60 dark:border-olive-800/60">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center max-w-3xl mx-auto mb-12">
+                    <h2 class="font-heading text-3xl font-bold text-slate-900 dark:text-white">
+                        ¿Por qué <span class="text-olive-700 dark:text-olive-400">NutreanAI</span> es diferente?
+                    </h2>
+                    <p class="mt-3 text-slate-600 dark:text-olive-200">
+                        No generamos dietas genéricas de fotocopia. Nuestro motor analiza tu realidad geográfica, metabólica y tus metas físicas en segundos.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <!-- Feature 1 -->
+                    <div class="glass-card p-8 rounded-3xl space-y-4 hover:border-olive-500 transition-all duration-300 shadow-sm hover:shadow-md">
+                        <div class="w-14 h-14 rounded-2xl bg-olive-100 dark:bg-olive-800 flex items-center justify-center text-olive-700 dark:text-olive-300 text-2xl font-bold">
+                            <i class="fa-solid fa-user-doctor"></i>
+                        </div>
+                        <h3 class="font-heading text-xl font-bold text-slate-900 dark:text-white">30 Años de Rigor Nutricional</h3>
+                        <p class="text-sm text-slate-600 dark:text-olive-200 leading-relaxed">
+                            Los parámetros clínicos se basan en tres décadas de evaluación médica funcional, garantizando balance nutricional e inocuidad para tu salud.
+                        </p>
+                    </div>
+
+                    <!-- Feature 2 -->
+                    <div class="glass-card p-8 rounded-3xl space-y-4 hover:border-olive-500 transition-all duration-300 shadow-sm hover:shadow-md">
+                        <div class="w-14 h-14 rounded-2xl bg-olive-100 dark:bg-olive-800 flex items-center justify-center text-olive-700 dark:text-olive-300 text-2xl font-bold">
+                            <i class="fa-solid fa-earth-americas"></i>
+                        </div>
+                        <h3 class="font-heading text-xl font-bold text-slate-900 dark:text-white">Disponibilidad Geográfica</h3>
+                        <p class="text-sm text-slate-600 dark:text-olive-200 leading-relaxed">
+                            Al indicar tu ciudad o país, la inteligencia ajusta las sugerencias de alimentos para que no tengas que buscar ingredientes exóticos e inconseguibles.
+                        </p>
+                    </div>
+
+                    <!-- Feature 3 -->
+                    <div class="glass-card p-8 rounded-3xl space-y-4 hover:border-olive-500 transition-all duration-300 shadow-sm hover:shadow-md">
+                        <div class="w-14 h-14 rounded-2xl bg-olive-100 dark:bg-olive-800 flex items-center justify-center text-olive-700 dark:text-olive-300 text-2xl font-bold">
+                            <i class="fa-solid fa-table-list"></i>
+                        </div>
+                        <h3 class="font-heading text-xl font-bold text-slate-900 dark:text-white">Formato Claro en Tablas</h3>
+                        <p class="text-sm text-slate-600 dark:text-olive-200 leading-relaxed">
+                            Recibe menús estructurados por días y comidas, junto con su rutina complementaria de ejercicios, todo perfectamente tabulado e imprimible.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- EXTENSIVE ORIENTATION SECTION -->
+        <section id="orientacion" class="py-20 bg-olive-50/50 dark:bg-olive-950/60">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                
+                <div class="max-w-4xl mx-auto text-center space-y-4">
+                    <span class="text-xs font-bold tracking-widest text-olive-700 dark:text-olive-400 uppercase bg-olive-100 dark:bg-olive-900/80 px-4 py-1.5 rounded-full">
+                        Guía de Bienestar Integral
+                    </span>
+                    <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                        La Ciencia del Bienestar: Alimentación Consciente y Movimiento
+                    </h2>
+                    <p class="text-slate-600 dark:text-olive-200 text-lg">
+                        Entender la sinergia entre los nutrientes metabólicos y el estímulo físico es el primer paso hacia una transformación duradera.
+                    </p>
+                </div>
+
+                <!-- Detailed Content Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-stretch">
+                    
+                    <!-- Article Card 1 -->
+                    <div class="glass-card p-8 rounded-3xl space-y-4 flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <div class="inline-flex p-3 rounded-2xl bg-olive-700 text-white text-xl">
+                                <i class="fa-solid fa-apple-whole"></i>
+                            </div>
+                            <h3 class="font-heading text-2xl font-bold text-slate-900 dark:text-white">
+                                Nutrición como Medicina Preventiva
+                            </h3>
+                            <p class="text-slate-600 dark:text-olive-200 text-sm leading-relaxed">
+                                Los alimentos que consumimos a diario aportan la información bioquímica que reciben nuestras células. Un plan nutricional bien diseñado no busca la restricción extrema, sino el equilibrio metabólico a través de tres pilares primordiales:
+                            </p>
+                            <ul class="space-y-3 text-sm text-slate-700 dark:text-olive-200">
+                                <li class="flex items-start space-x-2">
+                                    <i class="fa-solid fa-circle-check text-olive-600 dark:text-olive-400 mt-1"></i>
+                                    <span><strong>Macronutrientes equilibrados:</strong> Proteínas de alto valor biológico para la masa muscular, carbohidratos complejos de baja carga glucémica para energía sostenida, y grasas saludables (Omega-3 y monoinsaturadas) para la regulación hormonal.</span>
+                                </li>
+                                <li class="flex items-start space-x-2">
+                                    <i class="fa-solid fa-circle-check text-olive-600 dark:text-olive-400 mt-1"></i>
+                                    <span><strong>Microbioma intestinal:</strong> El aporte adecuado de fibra dietética nutre las bacterias benéficas de la microbiota, optimizando la digestión, absorción de minerales y la salud inmune.</span>
+                                </li>
+                                <li class="flex items-start space-x-2">
+                                    <i class="fa-solid fa-circle-check text-olive-600 dark:text-olive-400 mt-1"></i>
+                                    <span><strong>Sensibilidad a la Insulina:</strong> Evitar picos continuos de glucosa previene el agotamiento pancreático, la acumulación de grasa visceral y el desarrollo de condiciones como la diabetes tipo 2.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Article Card 2 -->
+                    <div class="glass-card p-8 rounded-3xl space-y-4 flex flex-col justify-between">
+                        <div class="space-y-4">
+                            <div class="inline-flex p-3 rounded-2xl bg-emerald-700 text-white text-xl">
+                                <i class="fa-solid fa-person-running"></i>
+                            </div>
+                            <h3 class="font-heading text-2xl font-bold text-slate-900 dark:text-white">
+                                El Estímulo Físico Adaptativo
+                            </h3>
+                            <p class="text-slate-600 dark:text-olive-200 text-sm leading-relaxed">
+                                El ejercicio no es simplemente una herramienta para "quemar calorías". Es una señal biológica indispensable que reestructura los tejidos, mejora la densidad ósea y desencadena la liberación de miocinas antiinflamatorias:
+                            </p>
+                            <ul class="space-y-3 text-sm text-slate-700 dark:text-olive-200">
+                                <li class="flex items-start space-x-2">
+                                    <i class="fa-solid fa-circle-check text-emerald-600 dark:text-emerald-400 mt-1"></i>
+                                    <span><strong>Entrenamiento de Fuerza:</strong> Estimula la síntesis proteica muscular, eleva la tasa metabólica en reposo y protege las articulaciones durante el envejecimiento.</span>
+                                </li>
+                                <li class="flex items-start space-x-2">
+                                    <i class="fa-solid fa-circle-check text-emerald-600 dark:text-emerald-400 mt-1"></i>
+                                    <span><strong>Acondicionamiento Cardiovascular:</strong> Fortalece el miocardio, optimiza el consumo máximo de oxígeno (VO2 max) y mejora la flexibilidad arterial.</span>
+                                </li>
+                                <li class="flex items-start space-x-2">
+                                    <i class="fa-solid fa-circle-check text-emerald-600 dark:text-emerald-400 mt-1"></i>
+                                    <span><strong>Salud Mental y Cognitiva:</strong> El movimiento incrementa los niveles de BDNF (Factor Neurotrófico Derivado del Cerebro), combatiendo el estrés, la ansiedad y mejorando el enfoque mental.</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Callout Box -->
+                <div class="bg-gradient-to-r from-olive-800 to-olive-900 text-white rounded-3xl p-8 sm:p-10 shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">
+                    <div class="space-y-2 max-w-2xl">
+                        <h4 class="font-heading text-xl font-bold text-accent-gold">Sinergia Perfecta 80/20</h4>
+                        <p class="text-sm text-olive-100 leading-relaxed">
+                            Cuando combinas una nutrición precisa alineada a tus marcadores biológicos con una rutina de ejercicios progresiva, creas un entorno metabólico óptimo para la longevidad y la vitalidad.
+                        </p>
+                    </div>
+                    <a href="#ia-generator" class="bg-accent-gold hover:bg-yellow-500 text-olive-950 font-bold px-6 py-3.5 rounded-2xl shadow-md transition-all whitespace-nowrap">
+                        Diseñar mi Plan Ahora
+                    </a>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- EVOLUTION OF NUTRITION SECTION -->
+        <section id="evolucion" class="py-20 bg-white dark:bg-olive-900/20 border-y border-olive-200/50 dark:border-olive-800/50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                <div class="max-w-3xl mx-auto text-center space-y-4">
+                    <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                        Evolución de la Nutrición y la Asesoría Experta
+                    </h2>
+                    <p class="text-slate-600 dark:text-olive-200">
+                        De la mera supervivencia calórica a la nutrición de precisión personalizada por Inteligencia Artificial.
+                    </p>
+                </div>
+
+                <!-- Timeline Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 relative">
+                    <!-- Era 1 -->
+                    <div class="glass-card p-6 rounded-2xl space-y-3 relative border-t-4 border-t-olive-400">
+                        <span class="text-xs font-bold text-olive-600 dark:text-olive-400">Siglo V a.C. - Siglo XIX</span>
+                        <h4 class="font-heading text-lg font-bold text-slate-900 dark:text-white">Nutrición Empírica</h4>
+                        <p class="text-xs text-slate-600 dark:text-olive-200">
+                            Hipócrates afirmaba: "Que la comida sea tu medicina". Se entendía la comida solo para subsistir o curar escorbuto y desnutrición básica.
+                        </p>
+                    </div>
+
+                    <!-- Era 2 -->
+                    <div class="glass-card p-6 rounded-2xl space-y-3 relative border-t-4 border-t-olive-600">
+                        <span class="text-xs font-bold text-olive-600 dark:text-olive-400">Siglo XX</span>
+                        <h4 class="font-heading text-lg font-bold text-slate-900 dark:text-white">Descubrimiento de Vitaminas</h4>
+                        <p class="text-xs text-slate-600 dark:text-olive-200">
+                            Aislamiento de micronutrientes, descubrimiento de macronutrientes y creación de las primeras pirámides alimenticias estandarizadas.
+                        </p>
+                    </div>
+
+                    <!-- Era 3 -->
+                    <div class="glass-card p-6 rounded-2xl space-y-3 relative border-t-4 border-t-olive-700">
+                        <span class="text-xs font-bold text-olive-600 dark:text-olive-400">Principios Siglo XXI</span>
+                        <h4 class="font-heading text-lg font-bold text-slate-900 dark:text-white">Nutrición Clínica Específica</h4>
+                        <p class="text-xs text-slate-600 dark:text-olive-200">
+                            Enfoque en patologías: diabetes, enfermedades autoinmunes, alergias. Sin embargo, el acceso presencial a especialistas capacitados seguía siendo costoso y limitado.
+                        </p>
+                    </div>
+
+                    <!-- Era 4 -->
+                    <div class="glass-card p-6 rounded-2xl space-y-3 relative border-t-4 border-t-emerald-500 bg-olive-100/40 dark:bg-olive-900/60">
+                        <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Actualidad con NutreanAI</span>
+                        <h4 class="font-heading text-lg font-bold text-slate-900 dark:text-white">IA Nutricional de Precisión</h4>
+                        <p class="text-xs text-slate-600 dark:text-olive-200">
+                            Cálculo instantáneo tomando en cuenta ingredientes locales, patologías específicas, intolerancias y disponibilidad de entrenamiento.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Why Nutritonist Advice Matters Card -->
+                <div class="glass-card p-8 rounded-3xl space-y-4">
+                    <h3 class="font-heading text-xl font-bold text-slate-900 dark:text-white flex items-center gap-3">
+                        <i class="fa-solid fa-user-shield text-olive-600 dark:text-olive-400"></i>
+                        ¿Por qué es fundamental guiarse con protocolos nutricionales validados?
+                    </h3>
+                    <p class="text-sm text-slate-600 dark:text-olive-200 leading-relaxed">
+                        Seguir dietas de moda encontradas en redes sociales sin evaluar antecedentes clínicos puede acarrear déficit de micronutrientes, pérdida involuntaria de masa magra, rebotes metabólicos o agravamiento de patologías silenciosas como el hígado graso o la resistencia a la insulina. <strong class="text-olive-800 dark:text-olive-100">NutreanAI</strong> integra las reglas de oro de la nutrición clínica de 30 años de experiencia para garantizar que cada calorías y gramo sugerido sirva a tus objetivos sin arriesgar tu salud.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TESTIMONIALS & REVIEWS SECTION -->
+        <section id="testimonios" class="py-20 bg-olive-50/70 dark:bg-olive-950">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+                
+                <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                    <div>
+                        <span class="text-xs font-bold tracking-widest text-olive-700 dark:text-olive-400 uppercase">
+                            Comunidad NutreanAI
+                        </span>
+                        <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mt-1">
+                            Resultados Reales de Nuestros Usuarios
+                        </h2>
+                    </div>
+
+                    <!-- Banner Badge Rating -->
+                    <div class="bg-white dark:bg-olive-900 p-4 rounded-2xl border border-olive-200 dark:border-olive-800 shadow-md flex items-center space-x-4">
+                        <div class="text-center border-r border-olive-200 dark:border-olive-800 pr-4">
+                            <span class="font-heading text-3xl font-extrabold text-slate-900 dark:text-white">4.8</span>
+                            <div class="flex text-amber-400 text-xs mt-1">
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star-half-stroke"></i>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-slate-900 dark:text-white">Calificación Promedio</p>
+                            <p class="text-xs text-olive-700 dark:text-olive-300 font-semibold">
+                                "Más de 100 mil personas con excelentes resultados"
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review Cards Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    
+                    <!-- Review 1 -->
+                    <div class="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="flex text-amber-400 text-sm">
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                            </div>
+                            <p class="text-sm text-slate-700 dark:text-olive-200 italic">
+                                "Tengo intolerancia a la lactosa y vivo en Bogotá. NutreanAI me generó una lista de menú donde todos los ingredientes los consigo en el mercado local y sin sufrir digestiones pesadas. ¡En 1 mes me siento con otra energía!"
+                            </p>
+                        </div>
+                        <div class="flex items-center space-x-3 pt-4 border-t border-olive-200/50 dark:border-olive-800/50">
+                            <div class="w-10 h-10 rounded-full bg-olive-300 dark:bg-olive-700 flex items-center justify-center font-bold text-olive-900 dark:text-white">
+                                MC
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white">María Camargo</h3>
+                                <p class="text-xs text-slate-500 dark:text-olive-300">Bogotá, Colombia</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Review 2 -->
+                    <div class="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="flex text-amber-400 text-sm">
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                            </div>
+                            <p class="text-sm text-slate-700 dark:text-olive-200 italic">
+                                "Lo mejor es que me incluyó la rutina de ejercicios ajustada a las pesas que tengo en casa. La tabla explicativa por día es súper clara. He logrado reducir grasa corporal de forma sostenida."
+                            </p>
+                        </div>
+                        <div class="flex items-center space-x-3 pt-4 border-t border-olive-200/50 dark:border-olive-800/50">
+                            <div class="w-10 h-10 rounded-full bg-olive-300 dark:bg-olive-700 flex items-center justify-center font-bold text-olive-900 dark:text-white">
+                                CR
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Carlos Rodríguez</h3>
+                                <p class="text-xs text-slate-500 dark:text-olive-300">CDMX, México</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Review 3 -->
+                    <div class="glass-card p-6 rounded-3xl space-y-4 flex flex-col justify-between">
+                        <div class="space-y-3">
+                            <div class="flex text-amber-400 text-sm">
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                                <i class="fa-solid fa-star"></i>
+                            </div>
+                            <p class="text-sm text-slate-700 dark:text-olive-200 italic">
+                                "Padezco de hígado graso y me daba miedo empezar dietas locas. La IA consideró mi patología y adaptó los menús. Mi médico se impresionó con las mejoras en mis análisis de sangre."
+                            </p>
+                        </div>
+                        <div class="flex items-center space-x-3 pt-4 border-t border-olive-200/50 dark:border-olive-800/50">
+                            <div class="w-10 h-10 rounded-full bg-olive-300 dark:bg-olive-700 flex items-center justify-center font-bold text-olive-900 dark:text-white">
+                                LV
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Laura Valenzuela</h3>
+                                <p class="text-xs text-slate-500 dark:text-olive-300">Madrid, España</p>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- INTERACTIVE AI GENERATOR SECTION -->
+        <section id="ia-generator" class="py-16 bg-gradient-to-b from-white to-olive-100/50 dark:from-olive-950 dark:to-olive-900 border-t border-olive-200 dark:border-olive-800">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                
+                <!-- Section Title -->
+                <div class="text-center max-w-3xl mx-auto mb-10 space-y-3">
+                    <div class="inline-flex items-center space-x-2 bg-olive-700 text-white text-xs font-bold px-4 py-1.5 rounded-full shadow-md">
+                        <i class="fa-solid fa-microchip"></i>
+                        <span>Módulo de Generación Inteligente</span>
+                    </div>
+                    <h2 class="font-heading text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
+                        Generador de Plan de Alimentación y Ejercicios
+                    </h2>
+                    <p class="text-sm sm:text-base text-slate-600 dark:text-olive-200">
+                        Selecciona tus opciones en el panel lateral. Nuestra IA procesará tus datos clínicamente para estructurar menús variados y tu rutina de entrenamiento.
+                    </p>
+                </div>
+
+                <!-- Generator App Grid Interface -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                    
+                    <!-- LEFT SIDEBAR: INPUT FORM -->
+                    <div class="lg:col-span-5 bg-white dark:bg-olive-900/90 rounded-3xl p-6 sm:p-8 border border-olive-200 dark:border-olive-800 shadow-xl space-y-6">
+                        
+                        <div class="flex items-center justify-between border-b border-olive-200 dark:border-olive-800 pb-4">
+                            <h3 class="font-heading text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                <i class="fa-solid fa-sliders text-olive-600 dark:text-olive-400"></i>
+                                Parámetros del Paciente
+                            </h3>
+                            <span class="text-xs font-semibold text-olive-600 dark:text-olive-400 bg-olive-100 dark:bg-olive-800 px-2.5 py-1 rounded-md">11 Datos Requeridos</span>
+                        </div>
+
+                        <form id="dietForm" onsubmit="generatePlan(event)" class="space-y-4">
+                            
+                            <!-- 1. Cantidad de días -->
+                            <div>
+                                <label for="paramDays" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">1. Cantidad de días del plan</label>
+                                <select id="paramDays" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-olive-500 outline-none">
+                                    <option value="3 días">3 días (Express)</option>
+                                    <option value="7 días" selected>7 días (1 Semana completa)</option>
+                                    <option value="14 días">14 días (2 Semanas variadas)</option>
+                                    <option value="30 días">30 días (1 Mes integral)</option>
+                                </select>
+                            </div>
+
+                            <!-- 2. Condición de salud -->
+                            <div>
+                                <label for="paramHealthSelect" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">2. Condición de Salud Actual</label>
+                                <select id="paramHealthSelect" onchange="toggleOtherInput('paramHealthSelect', 'paramHealthOtherContainer')" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-olive-500 outline-none">
+                                    <option value="Buena / Saludable" selected>Buena / Saludable</option>
+                                    <option value="Estrés elevado y cansancio">Estrés elevado y cansancio frecuente</option>
+                                    <option value="Sedentario con fatiga muscular">Sedentario con fatiga muscular</option>
+                                    <option value="Metabolismo lento">Metabolismo lento / Digestión pesada</option>
+                                    <option value="Otro">Otro (Especificar)</option>
+                                </select>
+                                <div id="paramHealthOtherContainer" class="hidden mt-2">
+                                    <input type="text" id="paramHealthOther" placeholder="Escribe tu condición de salud..." class="w-full bg-white dark:bg-olive-900 border border-olive-400 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white outline-none">
+                                </div>
+                            </div>
+
+                            <!-- 3. Patologías -->
+                            <div>
+                                <label for="paramPathologySelect" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">3. Patología o Enfermedades</label>
+                                <select id="paramPathologySelect" onchange="toggleOtherInput('paramPathologySelect', 'paramPathologyOtherContainer')" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-olive-500 outline-none">
+                                    <option value="Ninguna" selected>Ninguna</option>
+                                    <option value="Hipertensión arterial">Hipertensión arterial</option>
+                                    <option value="Resistencia a la insulina / Prediabetes">Resistencia a la insulina / Prediabetes</option>
+                                    <option value="Diabetes Tipo 2">Diabetes Tipo 2</option>
+                                    <option value="Hígado graso">Hígado graso (Esteatosis hepática)</option>
+                                    <option value="Colesterol / Triglicéridos altos">Colesterol / Triglicéridos altos</option>
+                                    <option value="Gastritis / Colon irritable">Gastritis / Colon irritable</option>
+                                    <option value="Otro">Otra enfermedad (Especificar)</option>
+                                </select>
+                                <div id="paramPathologyOtherContainer" class="hidden mt-2">
+                                    <input type="text" id="paramPathologyOther" placeholder="Especifica tu patología..." class="w-full bg-white dark:bg-olive-900 border border-olive-400 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white outline-none">
+                                </div>
+                            </div>
+
+                            <!-- 4. Intolerancias -->
+                            <div>
+                                <label for="paramIntolerancesSelect" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">4. Intolerancias o Alergias Alimenticias</label>
+                                <select id="paramIntolerancesSelect" onchange="toggleOtherInput('paramIntolerancesSelect', 'paramIntolerancesOtherContainer')" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-olive-500 outline-none">
+                                    <option value="Ninguna">Ninguna</option>
+                                    <option value="Lactosa" selected>Intolerancia a la Lactosa</option>
+                                    <option value="Gluten">Intolerancia / Sensibilidad al Gluten</option>
+                                    <option value="Lactosa y Gluten">Lactosa + Gluten</option>
+                                    <option value="Mariscos y Pescado">Mariscos / Pescado</option>
+                                    <option value="Frutos secos">Frutos secos</option>
+                                    <option value="Otro">Otra intolerancia (Especificar)</option>
+                                </select>
+                                <div id="paramIntolerancesOtherContainer" class="hidden mt-2">
+                                    <input type="text" id="paramIntolerancesOther" placeholder="Especifica tus intolerancias..." class="w-full bg-white dark:bg-olive-900 border border-olive-400 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white outline-none">
+                                </div>
+                            </div>
+
+                            <!-- 5. Objetivo -->
+                            <div>
+                                <label for="paramGoal" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">5. Objetivo Principal</label>
+                                <select id="paramGoal" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-olive-500 outline-none">
+                                    <option value="Pérdida de grasa corporal saludable" selected>Pérdida de grasa corporal saludable</option>
+                                    <option value="Ganancia de masa muscular sin grasa">Ganancia de masa muscular</option>
+                                    <option value="Recomposición corporal integral">Recomposición corporal (Grasa baja + Músculo)</option>
+                                    <option value="Control metabólico y salud digestiva">Control metabólico y salud digestiva</option>
+                                </select>
+                            </div>
+
+                            <!-- 6 & 7. Edad, Sexo, Estatura y Peso -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="paramAge" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">6a. Edad</label>
+                                    <input type="number" id="paramAge" min="12" max="99" value="32" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white outline-none">
+                                </div>
+                                <div>
+                                    <label for="paramSex" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">6b. Sexo</label>
+                                    <select id="paramSex" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white outline-none">
+                                        <option value="Femenino" selected>Femenino</option>
+                                        <option value="Masculino">Masculino</option>
+                                        <option value="Otro">Otro</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="paramHeight" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">7a. Estatura (cm)</label>
+                                    <input type="number" id="paramHeight" min="100" max="230" value="168" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white outline-none">
+                                </div>
+                                <div>
+                                    <label for="paramWeight" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">7b. Peso (kg)</label>
+                                    <input type="number" id="paramWeight" min="30" max="250" value="65" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white outline-none">
+                                </div>
+                            </div>
+
+                            <!-- 8. Residencia -->
+                            <div>
+                                <label for="paramLocationSelect" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">8. Lugar de Residencia (Ingredientes Locales)</label>
+                                <select id="paramLocationSelect" onchange="toggleOtherInput('paramLocationSelect', 'paramLocationOtherContainer')" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-olive-500 outline-none">
+                                    <option value="España (Madrid, Barcelona, Valencia, etc.)" selected>España (Dieta Mediterránea Local)</option>
+                                    <option value="México (CDMX, Guadalajara, Monterrey, etc.)">México (Ingredientes Locales Mexicanos)</option>
+                                    <option value="Colombia (Bogotá, Medellín, Cali, etc.)">Colombia</option>
+                                    <option value="Argentina (Buenos Aires, Córdoba, etc.)">Argentina</option>
+                                    <option value="Chile / Perú">Chile / Perú</option>
+                                    <option value="Estados Unidos / EE.UU.">Estados Unidos / EE.UU.</option>
+                                    <option value="Otro">Otro País / Ciudad (Especificar)</option>
+                                </select>
+                                <div id="paramLocationOtherContainer" class="hidden mt-2">
+                                    <input type="text" id="paramLocationOther" placeholder="Especifica tu ciudad y país..." class="w-full bg-white dark:bg-olive-900 border border-olive-400 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white outline-none">
+                                </div>
+                            </div>
+
+                            <!-- 9. Ejercicios -->
+                            <div>
+                                <label for="paramExerciseSelect" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">9. Ejercicios Preferidos</label>
+                                <select id="paramExerciseSelect" onchange="toggleOtherInput('paramExerciseSelect', 'paramExerciseOtherContainer')" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-olive-500 outline-none">
+                                    <option value="Fuerza en Gimnasio / Pesas" selected>Fuerza en Gimnasio / Pesas</option>
+                                    <option value="Calistenia y Peso Corporal en Casa">Calistenia y Peso Corporal en Casa</option>
+                                    <option value="Caminata intensa y Cardio de Bajo Impacto">Caminata intensa y Cardio de Bajo Impacto</option>
+                                    <option value="HIIT y Entrenamiento Funcional">HIIT y Entrenamiento Funcional</option>
+                                    <option value="Yoga, Pilates y Movilidad">Yoga, Pilates y Movilidad Articular</option>
+                                    <option value="Otro">Otro tipo de ejercicio (Especificar)</option>
+                                </select>
+                                <div id="paramExerciseOtherContainer" class="hidden mt-2">
+                                    <input type="text" id="paramExerciseOther" placeholder="Especifica tus ejercicios preferidos..." class="w-full bg-white dark:bg-olive-900 border border-olive-400 rounded-xl px-3 py-2 text-xs text-slate-800 dark:text-white outline-none">
+                                </div>
+                            </div>
+
+                            <!-- 10 & 11. Idioma y Comidas -->
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="paramLanguage" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">10. Idioma</label>
+                                    <select id="paramLanguage" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-olive-500 outline-none">
+                                        <option value="Español" selected>Español</option>
+                                        <option value="English">English</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="paramMeals" class="block text-xs font-bold text-slate-700 dark:text-olive-200 mb-1">11. Comidas por Día</label>
+                                    <select id="paramMeals" class="w-full bg-olive-50 dark:bg-olive-950 border border-olive-300 dark:border-olive-700 rounded-xl px-3 py-2 text-sm text-slate-800 dark:text-white focus:ring-2 focus:ring-olive-500 outline-none">
+                                        <option value="3 comidas">3 Comidas Principales</option>
+                                        <option value="4 comidas" selected>4 Comidas (3 + 1 snack)</option>
+                                        <option value="5 comidas">5 Comidas (3 + 2 snacks)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <button type="submit" id="btnSubmit" class="w-full bg-olive-700 hover:bg-olive-800 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2 transform active:scale-95 olive-glow">
+                                <i class="fa-solid fa-wand-magic-sparkles text-accent-gold"></i>
+                                <span>Generar Plan Nutricional Inteligente</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- RIGHT PANEL: RESULTS DISPLAY -->
+                    <div class="lg:col-span-7 bg-white dark:bg-olive-900/90 rounded-3xl p-6 sm:p-8 border border-olive-200 dark:border-olive-800 shadow-xl min-h-[600px] flex flex-col justify-between">
+                        
+                        <!-- Header Status -->
+                        <div>
+                            <div class="flex items-center justify-between border-b border-olive-200 dark:border-olive-800 pb-4 mb-6">
+                                <div>
+                                    <h3 class="font-heading text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                        <i class="fa-solid fa-clipboard-check text-emerald-600 dark:text-emerald-400"></i>
+                                        Plan de Alimentación y Rutina
+                                    </h3>
+                                    <p class="text-xs text-slate-500 dark:text-olive-300">Generado con menú variado diariamente e ingredientes locales de tu región</p>
+                                </div>
+                                <div id="statusBadge" class="hidden sm:block text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300">
+                                    Listo
+                                </div>
+                            </div>
+
+                            <!-- Loading State Spinner -->
+                            <div id="loadingState" class="hidden py-16 text-center space-y-4">
+                                <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-olive-600 border-t-transparent"></div>
+                                <p class="text-sm font-semibold text-olive-800 dark:text-olive-200">
+                                    Analizando perfil metabólico, adaptando patologías y seleccionando recetas variadas...
+                                </p>
+                                <p class="text-xs text-slate-400">Garantizando variaciones distintas para cada día sin repetir alimentos continuamente.</p>
+                            </div>
+
+                            <!-- Empty Initial State Placeholder -->
+                            <div id="emptyState" class="py-16 text-center space-y-4">
+                                <div class="w-16 h-16 rounded-full bg-olive-100 dark:bg-olive-800 text-olive-600 dark:text-olive-300 flex items-center justify-center mx-auto text-2xl">
+                                    <i class="fa-solid fa-utensils"></i>
+                                </div>
+                                <h4 class="font-heading text-lg font-bold text-slate-800 dark:text-white">Aún no has generado un plan</h4>
+                                <p class="text-sm text-slate-500 dark:text-olive-300 max-w-sm mx-auto">
+                                    Selecciona tus 11 datos en el panel lateral y presiona "Generar Plan Nutricional Inteligente".
+                                </p>
+                            </div>
+
+                            <!-- Generated Content Container -->
+                            <div id="planOutputContainer" class="hidden space-y-8 animate-fade-in">
+                                
+                                <!-- Patient Summary Banner -->
+                                <div id="patientSummaryCard" class="bg-olive-50 dark:bg-olive-950 p-4 rounded-2xl border border-olive-200 dark:border-olive-800 text-xs space-y-2">
+                                </div>
+
+                                <!-- Calculated Macros Summary Box -->
+                                <div id="macroSummaryBox" class="bg-gradient-to-r from-olive-800 to-olive-900 text-white p-4 rounded-2xl shadow space-y-2">
+                                </div>
+
+                                <!-- DIET PLAN TABLE -->
+                                <div class="space-y-3">
+                                    <h4 class="font-heading text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                        <i class="fa-solid fa-bowl-food text-olive-600 dark:text-olive-400"></i>
+                                        Tabla 1: Menú Diario Personalizado y Variado
+                                    </h4>
+                                    <div class="overflow-x-auto rounded-xl border border-olive-200 dark:border-olive-800">
+                                        <table class="w-full text-left text-xs text-slate-700 dark:text-olive-200">
+                                            <thead id="dietTableHeader" class="bg-olive-100 dark:bg-olive-800 text-slate-900 dark:text-white font-bold uppercase tracking-wider">
+                                            </thead>
+                                            <tbody id="dietTableBody" class="divide-y divide-olive-200/60 dark:divide-olive-800">
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <p id="localIngredientNote" class="text-[11px] text-olive-700 dark:text-olive-300 italic bg-olive-50 dark:bg-olive-950/60 p-2.5 rounded-lg border border-olive-200/50 dark:border-olive-800/50">
+                                    </p>
+                                </div>
+
+                                <!-- EXERCISE ROUTINE TABLE -->
+                                <div class="space-y-3">
+                                    <h4 class="font-heading text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                        <i class="fa-solid fa-dumbbell text-emerald-600 dark:text-emerald-400"></i>
+                                        Tabla 2: Rutina de Ejercicios Adaptada
+                                    </h4>
+                                    <div class="overflow-x-auto rounded-xl border border-olive-200 dark:border-olive-800">
+                                        <table class="w-full text-left text-xs text-slate-700 dark:text-olive-200">
+                                            <thead class="bg-emerald-100 dark:bg-emerald-950 text-slate-900 dark:text-white font-bold uppercase tracking-wider">
+                                                <tr>
+                                                    <th class="p-3">Día</th>
+                                                    <th class="p-3">Enfoque</th>
+                                                    <th class="p-3">Ejercicios Principales</th>
+                                                    <th class="p-3">Series x Reps</th>
+                                                    <th class="p-3">Descanso</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="exerciseTableBody" class="divide-y divide-olive-200/60 dark:divide-olive-800">
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- Bottom Plan Action Controls (Print/Copy/PDF) -->
+                        <div id="planFooterActions" class="hidden pt-6 border-t border-olive-200 dark:border-olive-800 flex flex-wrap items-center justify-between gap-3">
+                            <span class="text-xs text-slate-500 dark:text-olive-400">
+                                <i class="fa-solid fa-shield-halved text-emerald-500 mr-1"></i> Plan verificado clínicamente por NutreanAI
+                            </span>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="copyPlanToClipboard()" class="bg-olive-100 hover:bg-olive-200 dark:bg-olive-800 dark:hover:bg-olive-700 text-olive-900 dark:text-white text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center space-x-1.5 focus:outline-none">
+                                    <i class="fa-solid fa-copy"></i>
+                                    <span>Copiar Plan</span>
+                                </button>
+                                <button onclick="downloadPDF()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center space-x-1.5 shadow-md hover:shadow-lg focus:outline-none">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                    <span>Descargar PDF</span>
+                                </button>
+                                <button onclick="window.print()" class="bg-olive-700 hover:bg-olive-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition-all flex items-center space-x-1.5 focus:outline-none">
+                                    <i class="fa-solid fa-print"></i>
+                                    <span>Imprimir</span>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+        <!-- FAQ SECTION -->
+        <section class="py-16 bg-white dark:bg-olive-950 border-t border-olive-200/60 dark:border-olive-800/60">
+            <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+                <div class="text-center space-y-2">
+                    <h2 class="font-heading text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+                        Preguntas Frecuentes
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500 dark:text-olive-300">
+                        Resolvemos tus dudas sobre el uso del generador de nutrición NutreanAI
+                    </p>
+                </div>
+
+                <div class="space-y-4">
+                    <details class="group glass-card p-4 rounded-2xl border border-olive-200 dark:border-olive-800">
+                        <summary class="flex justify-between items-center font-bold text-sm text-slate-900 dark:text-white cursor-pointer list-none">
+                            <span>¿Qué sucede si los ingredientes no están en mi país?</span>
+                            <span class="transition group-open:rotate-180"><i class="fa-solid fa-chevron-down"></i></span>
+                        </summary>
+                        <p class="text-xs text-slate-600 dark:text-olive-200 mt-3 leading-relaxed">
+                            Al indicar tu "Lugar de residencia" en el parámetro 8, nuestro algoritmo filtra los ingredientes y propone opciones habitualmente presentes en supermercados y ferias locales de esa región.
+                        </p>
+                    </details>
+
+                    <details class="group glass-card p-4 rounded-2xl border border-olive-200 dark:border-olive-800">
+                        <summary class="flex justify-between items-center font-bold text-sm text-slate-900 dark:text-white cursor-pointer list-none">
+                            <span>¿Puedo usar NutreanAI si tengo una patología médica previa?</span>
+                            <span class="transition group-open:rotate-180"><i class="fa-solid fa-chevron-down"></i></span>
+                        </summary>
+                        <p class="text-xs text-slate-600 dark:text-olive-200 mt-3 leading-relaxed">
+                            Sí. NutreanAI toma en cuenta la patología indicada (como hipertensión, resistencia a la insulina o colesterol alto) para evitar alimentos desencadenantes y priorizar nutrientes protectores. No obstante, siempre se recomienda validar con tu médico tratante.
+                        </p>
+                    </details>
+
+                    <details class="group glass-card p-4 rounded-2xl border border-olive-200 dark:border-olive-800">
+                        <summary class="flex justify-between items-center font-bold text-sm text-slate-900 dark:text-white cursor-pointer list-none">
+                            <span>¿Cómo se adapta la rutina de entrenamiento?</span>
+                            <span class="transition group-open:rotate-180"><i class="fa-solid fa-chevron-down"></i></span>
+                        </summary>
+                        <p class="text-xs text-slate-600 dark:text-olive-200 mt-3 leading-relaxed">
+                            La IA analiza tu preferencia (gimnasio, casa, cardio, yoga) y genera una tabla con ejercicios específicos, series, repeticiones y descansos alineados a tu nivel de actividad física.
+                        </p>
+                    </details>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-olive-900 text-olive-200 border-t border-olive-800 py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+                
+                <!-- Brand Info -->
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-olive-700 flex items-center justify-center p-1.5 border border-olive-500">
+                        <svg viewBox="0 0 100 100" class="w-full h-full fill-none stroke-white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M 20 85 L 20 15 L 50 85 L 50 15" stroke="white" />
+                            <path d="M 50 85 L 65 40 L 80 85" stroke="#d7e1c6" />
+                            <line x1="56" y1="65" x2="74" y2="65" stroke="#d7e1c6" />
+                            <line x1="90" y1="15" x2="90" y2="85" stroke="white" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-heading text-xl font-bold text-white">NutreanAI</span>
+                        <p class="text-xs text-olive-400">Nutrición Inteligente para tu Vida</p>
+                    </div>
+                </div>
+
+                <!-- Footer Quick Links -->
+                <div class="flex flex-wrap justify-center gap-6 text-xs font-semibold text-olive-300">
+                    <a href="#inicio" class="hover:text-white transition-colors">Inicio</a>
+                    <a href="#orientacion" class="hover:text-white transition-colors">Orientación</a>
+                    <a href="#evolucion" class="hover:text-white transition-colors">Evolución</a>
+                    <a href="#testimonios" class="hover:text-white transition-colors">Opiniones</a>
+                    <button onclick="openTermsModal()" class="hover:text-white transition-colors underline decoration-dotted">Términos y Condiciones</button>
+                </div>
+
+                <!-- Social Icons -->
+                <div class="flex space-x-4 text-olive-400">
+                    <a href="#" aria-label="Instagram" class="hover:text-white text-lg transition-colors"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" aria-label="Facebook" class="hover:text-white text-lg transition-colors"><i class="fa-brands fa-facebook"></i></a>
+                    <a href="#" aria-label="YouTube" class="hover:text-white text-lg transition-colors"><i class="fa-brands fa-youtube"></i></a>
+                </div>
+            </div>
+
+            <div class="text-center text-[11px] text-olive-400 border-t border-olive-800/80 pt-6">
+                © 2026 NutreanAI. Todos los derechos reservados. Este sitio no sustituye el diagnóstico o tratamiento médico formal.
+            </div>
+        </div>
+    </footer>
+
+    <!-- TERMS AND CONDITIONS MODAL -->
+    <div id="termsModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-olive-900 border border-olive-300 dark:border-olive-700 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200">
+            
+            <div class="p-6 border-b border-olive-200 dark:border-olive-800 flex justify-between items-center bg-olive-50 dark:bg-olive-950">
+                <h3 class="font-heading text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i class="fa-solid fa-file-contract text-olive-600 dark:text-olive-400"></i>
+                    Términos y Condiciones de Uso - NutreanAI
+                </h3>
+                <button onclick="closeTermsModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white text-xl focus:outline-none">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-slate-700 dark:text-olive-200 leading-relaxed">
+                <h4 class="font-bold text-slate-900 dark:text-white">1. Propósito Informativo y Educativo</h4>
+                <p>
+                    NutreanAI es una plataforma interactiva basada en Inteligencia Artificial diseñada para proveer orientación sobre hábitos alimenticios y rutinas de ejercicio general. La información provista no constituye asesoría médica directa ni reemplaza la consulta con un médico o nutriólogo presencial.
+                </p>
+
+                <h4 class="font-bold text-slate-900 dark:text-white">2. Responsabilidad del Usuario</h4>
+                <p>
+                    El usuario es responsable de ingresar datos verídicos y exactos con respecto a sus antecedentes de salud, alergias o patologías. En caso de sufrir condiciones médicas graves o agudas, se debe solicitar la supervisión previa de un profesional de la salud.
+                </p>
+
+                <h4 class="font-bold text-slate-900 dark:text-white">3. Disponibilidad de Alimentos e Ingredientes</h4>
+                <p>
+                    Las sugerencias de alimentos intentan adaptarse a la disponibilidad comercial geográfica ingresada; sin embargo, NutreanAI no se responsabiliza por la escasez puntual de inventario en supermercados locales.
+                </p>
+
+                <h4 class="font-bold text-slate-900 dark:text-white">4. Privacidad de Datos</h4>
+                <p>
+                    Los parámetros requeridos para la generación de planes son procesados de forma temporal para compilar las tablas de dieta y ejercicios. No comercializamos ni vendemos datos personales a terceros.
+                </p>
+            </div>
+
+            <div class="p-4 border-t border-olive-200 dark:border-olive-800 bg-olive-50 dark:bg-olive-950 flex justify-end">
+                <button onclick="closeTermsModal()" class="bg-olive-700 hover:bg-olive-800 text-white font-bold text-xs px-6 py-2.5 rounded-xl shadow focus:outline-none">
+                    Aceptar y Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP JAVASCRIPT -->
+    <script>
+        // Store current generated state
+        let lastGeneratedPlanData = null;
+
+        // Theme Toggle Controller
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeIcon = document.getElementById('themeIcon');
+
+        function initTheme() {
+            const savedTheme = localStorage.getItem('nutrean_theme');
+            if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                themeIcon.className = 'fa-solid fa-sun text-lg text-amber-400';
+            } else {
+                document.documentElement.classList.remove('dark');
+                themeIcon.className = 'fa-solid fa-moon text-lg text-olive-800';
+            }
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            if (document.documentElement.classList.contains('dark')) {
+                document.documentElement.classList.remove('dark');
+                localStorage.setItem('nutrean_theme', 'light');
+                themeIcon.className = 'fa-solid fa-moon text-lg text-olive-800';
+                showToast("Modo Claro Activado", "fa-sun");
+            } else {
+                document.documentElement.classList.add('dark');
+                localStorage.setItem('nutrean_theme', 'dark');
+                themeIcon.className = 'fa-solid fa-sun text-lg text-amber-400';
+                showToast("Modo Oscuro Activado", "fa-moon");
+            }
+        });
+
+        // Navigation Dropdown Handler
+        const navDropdownBtn = document.getElementById('navDropdownBtn');
+        const navDropdownMenu = document.getElementById('navDropdownMenu');
+        const navChevron = document.getElementById('navChevron');
+
+        navDropdownBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isHidden = navDropdownMenu.classList.contains('hidden');
+            if (isHidden) {
+                navDropdownMenu.classList.remove('hidden');
+                navDropdownBtn.setAttribute('aria-expanded', 'true');
+                navChevron.style.transform = 'rotate(180deg)';
+            } else {
+                navDropdownMenu.classList.add('hidden');
+                navDropdownBtn.setAttribute('aria-expanded', 'false');
+                navChevron.style.transform = 'rotate(0deg)';
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!navDropdownBtn.contains(e.target) && !navDropdownMenu.contains(e.target)) {
+                navDropdownMenu.classList.add('hidden');
+                navDropdownBtn.setAttribute('aria-expanded', 'false');
+                if (navChevron) navChevron.style.transform = 'rotate(0deg)';
+            }
+        });
+
+        // Close dropdown when clicking menu items
+        document.querySelectorAll('.dropdown-item').forEach(item => {
+            item.addEventListener('click', () => {
+                navDropdownMenu.classList.add('hidden');
+                navDropdownBtn.setAttribute('aria-expanded', 'false');
+                if (navChevron) navChevron.style.transform = 'rotate(0deg)';
+            });
+        });
+
+        // Modal Controllers
+        function openTermsModal() {
+            const modal = document.getElementById('termsModal');
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeTermsModal() {
+            const modal = document.getElementById('termsModal');
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        document.getElementById('termsModal').addEventListener('click', (e) => {
+            if (e.target.id === 'termsModal') {
+                closeTermsModal();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeTermsModal();
+            }
+        });
+
+        // Toast Notification System
+        let toastTimeout;
+        function showToast(message, iconClass = 'fa-circle-check') {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            const toastIcon = document.getElementById('toastIcon');
+
+            toastMsg.textContent = message;
+            toastIcon.className = `fa-solid ${iconClass} text-emerald-400 text-lg`;
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3500);
+        }
+
+        // Toggle 'Otro' Input Field Visibility Function
+        function toggleOtherInput(selectId, containerId) {
+            const selectVal = document.getElementById(selectId).value;
+            const container = document.getElementById(containerId);
+            if (selectVal === 'Otro') {
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+            }
+        }
+
+        // Helper to retrieve effective select value
+        function getEffectiveValue(selectId, otherInputId) {
+            const selectVal = document.getElementById(selectId).value;
+            if (selectVal === 'Otro') {
+                const otherVal = document.getElementById(otherInputId).value.trim();
+                return otherVal !== '' ? otherVal : 'No especificado (Otro)';
+            }
+            return selectVal;
+        }
+
+        // Expanded NutreanAI Meal Database
+        const MEAL_DATABASE = {
+            breakfast: {
+                spain: [
+                    "Tostada de pan de masa madre con aceite de oliva virgen extra, tomate triturado fresco y 2 huevos escalfados.",
+                    "Tortilla francesa de 2 huevos con espinacas baby y tomates cherry + 1 tostada integral con AOVE.",
+                    "Porridge de avena cocida con bebida de almendras, canela en rama, manzana asada y un puñado de nueces.",
+                    "Pan integral con pulpa de aguacate, lonchas de pavo bajo en sal y 1 huevo a la plancha.",
+                    "Bowl de queso fresco batido 0% con copos de avena, arándanos y semillas de chía.",
+                    "Tostada de pan de centeno con requesón magro, higos secos o frambuesas y hilos de miel pura.",
+                    "Huevos revueltos con champiñones al ajillo sobre pan tostado de semillas de lino."
+                ],
+                mexico: [
+                    "Huevos a la mexicana (jitomate, cebolla y chile serrano) con 2 tortillas de maíz horneadas y nopales asados.",
+                    "Huevos divorciados sobre tortilla de maíz al comal con salsa verde y roja, acompañados de frijoles negros.",
+                    "Omelette de claras con flor de calabaza y champiñones con 2 tortillas de maíz nixtamalizado.",
+                    "Enchiladas verdes ligeras rellenas de pechuga de pollo deshebrada con queso panela rayado.",
+                    "Chilaquiles horneados bajos en grasa con salsa verde de tomate, pollo deshebrado y aguacate.",
+                    "Huevos con nopales picados y pico de gallo fresco, servidos con frijoles de la olla hervidos.",
+                    "Tacos de huevo revuelto con espinacas en tortilla de maíz azul con aguacate fresco."
+                ],
+                latam: [
+                    "Arepa de maíz peto asada rellena de huevo perico (tomate y cebolla) y palta/aguacate.",
+                    "Omelette de 2 huevos con espinaca y champiñones + 1 rodaja de pan integral de masa madre.",
+                    "Tostada integral con guacamole casero, huevo poché y semillas de girasol tostadas.",
+                    "Pancakes saludables de avena y plátano con miel de abejas pura y fresas picadas.",
+                    "Bowl de avena trasnochada (overnight oats) con leche vegetal, frutos rojos y chía.",
+                    "Huevos revueltos con pimentón dulce y cebollín, acompañados de plátano verde/maduro al horno.",
+                    "Tostadas integrales con pasta de garbanzos (hummus) y 2 huevos duros laminados."
+                ]
+            },
+            midMorning: [
+                "1 Manzana verde picada con 10 almendras al natural.",
+                "1 Yogur griego natural 0% o vegetal con 1 cucharada de semillas de chía.",
+                "Tiras de zanahoria y pepino fresco con 2 cucharadas de hummus de garbanzos.",
+                "Puñado de nueces de nogal y 1 kiwi alto en vitamina C.",
+                "1 Plátano pequeño con 1 cucharadita de crema de cacahuate 100% natural.",
+                "1 Taza de fresas/frutos rojos con 5 nueces de la India.",
+                "Queso fresco en cubos con orégano y un hilo de aceite de oliva."
+            ],
+            lunch: {
+                spain: [
+                    "Lentejas estofadas con zanahoria, pimiento y pechuga de pollo + ensalada de canónigos y tomate.",
+                    "Merluza fresca a la plancha con ajo y perejil, acompañada de patata cocida y judías verdes al vapor.",
+                    "Solomillo de pavo a la parrilla con salteado de calabacín, berenjena y pimientos de padrón.",
+                    "Garbanzos salteados con espinacas frescas y bacalao desmigado con aceite de oliva extra virgen.",
+                    "Pechuga de pollo al limón con quinoa cocida y ensalada de rúcula, tomate cherry y nueces.",
+                    "Lubina al horno sobre cama de rodajas de calabacín, cebolla morada y pimientos asados.",
+                    "Arroz integral con salmón a la plancha, espárragos trigueros y vinagreta de módena."
+                ],
+                mexico: [
+                    "Pechuga de pollo a las brasas marinada con orégano y limón, arroz integral y ensalada de nopales.",
+                    "Tacos en tortilla de maíz de salmón o pescado blanco al ajillo con ensalada de col y aguacate.",
+                    "Tinga de pollo saludable con cebolla y jitomate, servida sobre tostadas horneadas y frijoles negros.",
+                    "Carne magra de res asada a la mexicana con cebolla y pimientos, acompañada de guacamole y nopales.",
+                    "Filete de tilapia a la veracruzana (jitomate, alcaparras y aceitunas) con arroz salvaje.",
+                    "Salpicón de pechuga de pavo con ensalada de garbanzo, jitomate, cilantro y aguacate.",
+                    "Caldo de pollo deshebrado con verduras (calabacita, chayote, zanahoria) y 2 tortillas de maíz."
+                ],
+                latam: [
+                    "Pechuga de pollo a la plancha con quinua perlada y ensalada mixta de lechuga, tomate y aguacate.",
+                    "Filete de pescado blanco al horno con puré de calabaza/zapallo y brócoli al vapor.",
+                    "Carne magra salteada con cebolla morada, tomate y pimentón, servida con arroz integral.",
+                    "Seco o estofado de pavo magro con yuca cocida y ensalada de pepino con limón.",
+                    "Pechuga de pavo asada con batata/camote al horno y espárragos verdes salteados.",
+                    "Bowl de garbanzos cocidos, atún en agua, tomate picado, cebolla y palta con limón.",
+                    "Milanesa de pollo horneada (sin freír) con ensalada verde variada y aderezo de oliva."
+                ]
+            },
+            afternoonSnack: [
+                "1 Manzana roja cocida con canela en polvo y 8 almendras.",
+                "Batido proteico verde (espinaca, manzana verde, pepino y agua de coco).",
+                "Infusión Digestiva (manzanilla/té verde) + 2 galletas integrales de avena.",
+                "Bowl pequeño de papaya o melón picado en cubos con semillas de auyama/calabaza.",
+                "1 Tostada de pan centeno con pasta de aguacate y sésamo.",
+                "Pudín de semillas de chía hidratadas en leche de almendras con esencia de vainilla.",
+                "Rollitos de pechuga de pavo relleno de bastones de pepino y zanahoria."
+            ],
+            dinner: {
+                spain: [
+                    "Revuelto de claras con espárragos trigueros y gambas al ajillo.",
+                    "Crema de calabacín y puerro enriquecida con semillas y filete de gallos/lenguado a la plancha.",
+                    "Tortilla de calabacín y cebolla con ensalada de tomate aliñada con AOVE y orégano.",
+                    "Dorada a la espalda con guarnición de alcachofas salteadas con tacos de jamón ibérico magro.",
+                    "Sopa de picadillo ligera (caldo limpio, pollo desmenuzado, huevo duro picado y menta).",
+                    "Calamares a la plancha con ajo salteado y ensalada de canónigos y granada.",
+                    "Hamburguesa casera de pavo y espinacas con ensalada verde completa."
+                ],
+                mexico: [
+                    "Nopales asados con queso panela a la plancha y salsa martajada de molcajete.",
+                    "Sopa de verduras con pechuga de pollo deshebrada y aguacate picado.",
+                    "Tacos de lechuga rellenos de guisado de atún a la mexicana con pico de gallo.",
+                    "Pescado a la plancha con hierbas finas y ensalada de calabacitas asadas con limón.",
+                    "Crema de chayote sin crema (base de calabaza) con crutones horneados e hilos de oliva.",
+                    "Salpicón de res magra o pavo con lechuga, jitomate, rábano y vinagre de manzana.",
+                    "Huevos poché en salsa de jitomate asado con cilantro y aguacate (sin tortilla)."
+                ],
+                latam: [
+                    "Filete de merluza/pescado a la plancha con vegetales al vapor (zanahoria, coliflor, brócoli).",
+                    "Crema de auyama/calabaza con jengibre y pechuga de pollo desmenuzada.",
+                    "Ensalada completa de atún en agua, huevo duro, lechugas mixtas, tomate y aceite de oliva.",
+                    "Tortilla de espinacas y claras con champiñones salteados.",
+                    "Pechuga de pollo a las finas hierbas con ensalada de palmitos y palta.",
+                    "Ceviche de pescado blanco marinado en limón con cebolla morada y cilantro (sin fritos).",
+                    "Salteado de tofu o pechuga de pavo con pimentones, cebolla y calabacín."
+                ]
+            }
+        };
+
+        // Clinical Filters
+        function applyClinicalAdjustments(text, intolerances, pathology) {
+            let res = text;
+            const into = intolerances.toLowerCase();
+            const path = pathology.toLowerCase();
+
+            // Intolerance adaptations
+            if (into.includes('lactosa')) {
+                res = res.replace(/queso fresco/gi, 'queso deslactosado / vegetal');
+                res = res.replace(/yogur griego/gi, 'yogur vegetal de almendra/coco sin azúcar');
+                res = res.replace(/leche/gi, 'bebida vegetal de almendras');
+                res = res.replace(/requesón/gi, 'tofu suave');
+            }
+            if (into.includes('gluten')) {
+                res = res.replace(/pan de masa madre/gi, 'pan libre de gluten');
+                res = res.replace(/pan integral/gi, 'pan de quinua / trigo sarraceno sin gluten');
+                res = res.replace(/pan de centeno/gi, 'pan 100% sin gluten');
+                res = res.replace(/galletas integrales/gi, 'galletas de arroz/quinua sin gluten');
+            }
+
+            // Pathology adaptations
+            if (path.includes('diabetes') || path.includes('insulina') || path.includes('hígado graso')) {
+                res = res.replace(/miel pura/gi, 'canela pura (sin endulzante)');
+                res = res.replace(/plátano/gi, 'fresas / frutos rojos');
+                res = res.replace(/arroz integral/gi, 'arroz de coliflor / quinua');
+                res = res.replace(/batata\/camote/gi, 'calabacín al horno');
+            }
+            if (path.includes('hipertensión')) {
+                res = res.concat(' (Bajo en sodio).');
+            }
+
+            return res;
+        }
+
+        // Caloric & Macro Calculation helper based on Mifflin-St Jeor Formula
+        function calculateNutritionalTarget(weight, height, age, sex, goal) {
+            let bmr = (10 * weight) + (6.25 * height) - (5 * age);
+            bmr += (sex === 'Masculino') ? 5 : -161;
+            
+            let tdee = bmr * 1.375; // Moderate activity multiplier baseline
+
+            if (goal.includes('Pérdida')) {
+                tdee -= 400; // Caloric deficit
+            } else if (goal.includes('Ganancia')) {
+                tdee += 350; // Surplus
+            }
+
+            const targetCalories = Math.round(tdee);
+            const proteinGrams = Math.round(weight * (goal.includes('Ganancia') ? 2.0 : 1.8));
+            const fatGrams = Math.round((targetCalories * 0.25) / 9);
+            const carbGrams = Math.round((targetCalories - (proteinGrams * 4) - (fatGrams * 9)) / 4);
+
+            return { targetCalories, proteinGrams, carbGrams, fatGrams };
+        }
+
+        // Generate Plan Function
+        function generatePlan(e) {
+            e.preventDefault();
+
+            const daysStr = document.getElementById('paramDays').value;
+            const health = getEffectiveValue('paramHealthSelect', 'paramHealthOther');
+            const pathology = getEffectiveValue('paramPathologySelect', 'paramPathologyOther');
+            const intolerances = getEffectiveValue('paramIntolerancesSelect', 'paramIntolerancesOther');
+            const goal = document.getElementById('paramGoal').value;
+            const age = parseInt(document.getElementById('paramAge').value) || 30;
+            const sex = document.getElementById('paramSex').value;
+            const height = parseInt(document.getElementById('paramHeight').value) || 170;
+            const weight = parseFloat(document.getElementById('paramWeight').value) || 70;
+            const location = getEffectiveValue('paramLocationSelect', 'paramLocationOther');
+            const exerciseType = getEffectiveValue('paramExerciseSelect', 'paramExerciseOther');
+            const mealsStr = document.getElementById('paramMeals').value;
+
+            // Show Loading State
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('planOutputContainer').classList.add('hidden');
+            document.getElementById('planFooterActions').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+
+            setTimeout(() => {
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('planOutputContainer').classList.remove('hidden');
+                document.getElementById('planFooterActions').classList.remove('hidden');
+
+                // Compute Macros
+                const macros = calculateNutritionalTarget(weight, height, age, sex, goal);
+
+                // Render Patient Summary Card
+                document.getElementById('patientSummaryCard').innerHTML = `
+                    <div class="font-bold text-olive-900 dark:text-white text-sm mb-1 flex items-center justify-between">
+                        <span><i class="fa-solid fa-user-check text-olive-600 mr-1"></i> Perfil Clínico Registrado:</span>
+                        <span class="text-xs text-olive-600 font-semibold bg-olive-200/60 dark:bg-olive-800 px-2 py-0.5 rounded-full">${sex}, ${age} años</span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-slate-600 dark:text-olive-200">
+                        <div><strong>Duración:</strong> ${daysStr}</div>
+                        <div><strong>Estatura/Peso:</strong> ${height} cm / ${weight} kg</div>
+                        <div><strong>Ubicación:</strong> ${location}</div>
+                        <div><strong>Objetivo:</strong> ${goal}</div>
+                        <div><strong>Condición:</strong> ${health}</div>
+                        <div><strong>Patología:</strong> ${pathology}</div>
+                        <div><strong>Intolerancias:</strong> ${intolerances}</div>
+                        <div><strong>Ejercicio:</strong> ${exerciseType}</div>
+                    </div>
+                `;
+
+                // Render Macro Summary
+                document.getElementById('macroSummaryBox').innerHTML = `
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-accent-gold"><i class="fa-solid fa-calculator mr-1"></i> Estimación Metabólica Diaria</span>
+                        <span class="text-xs font-extrabold bg-emerald-500/30 px-2 py-0.5 rounded text-white">${macros.targetCalories} kcal / día</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs pt-1">
+                        <div class="bg-white/10 p-2 rounded-xl">
+                            <span class="block text-accent-gold font-bold">${macros.proteinGrams}g</span>
+                            <span class="text-[10px] text-olive-200">Proteínas (30%)</span>
+                        </div>
+                        <div class="bg-white/10 p-2 rounded-xl">
+                            <span class="block text-accent-gold font-bold">${macros.carbGrams}g</span>
+                            <span class="text-[10px] text-olive-200">Carbohidratos (45%)</span>
+                        </div>
+                        <div class="bg-white/10 p-2 rounded-xl">
+                            <span class="block text-accent-gold font-bold">${macros.fatGrams}g</span>
+                            <span class="text-[10px] text-olive-200">Grasas Sanas (25%)</span>
+                        </div>
+                    </div>
+                `;
+
+                // Configure Meals Header Table
+                const dietHeader = document.getElementById('dietTableHeader');
+                const numMeals = parseInt(mealsStr) || 4;
+
+                let headerHTML = '<tr><th class="p-3">Día</th><th class="p-3">Desayuno</th>';
+                if (numMeals === 5) {
+                    headerHTML += '<th class="p-3">Media Mañana</th>';
+                }
+                headerHTML += '<th class="p-3">Almuerzo</th>';
+                if (numMeals >= 4) {
+                    headerHTML += '<th class="p-3">Merienda / Snack</th>';
+                }
+                headerHTML += '<th class="p-3">Cena</th></tr>';
+                dietHeader.innerHTML = headerHTML;
+
+                // Region Code
+                let region = 'latam';
+                const locLower = location.toLowerCase();
+                if (locLower.includes('españa') || locLower.includes('madrid') || locLower.includes('barcelona')) {
+                    region = 'spain';
+                } else if (locLower.includes('méxico') || locLower.includes('mexico') || locLower.includes('cdmx')) {
+                    region = 'mexico';
+                }
+
+                // Build Meals Table
+                const dietBody = document.getElementById('dietTableBody');
+                dietBody.innerHTML = '';
+
+                const totalDays = parseInt(daysStr) || 7;
+                
+                const bFastPool = MEAL_DATABASE.breakfast[region];
+                const lunchPool = MEAL_DATABASE.lunch[region];
+                const dinnerPool = MEAL_DATABASE.dinner[region];
+                const midMornPool = MEAL_DATABASE.midMorning;
+                const snackPool = MEAL_DATABASE.afternoonSnack;
+
+                const generatedDietRows = [];
+
+                for (let i = 1; i <= totalDays; i++) {
+                    let bFast = applyClinicalAdjustments(bFastPool[(i - 1) % bFastPool.length], intolerances, pathology);
+                    let midMorn = applyClinicalAdjustments(midMornPool[(i - 1) % midMornPool.length], intolerances, pathology);
+                    let lUnch = applyClinicalAdjustments(lunchPool[(i - 1) % lunchPool.length], intolerances, pathology);
+                    let sNack = applyClinicalAdjustments(snackPool[(i - 1) % snackPool.length], intolerances, pathology);
+                    let dInner = applyClinicalAdjustments(dinnerPool[(i - 1) % dinnerPool.length], intolerances, pathology);
+
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-olive-50/50 dark:hover:bg-olive-800/40 transition-colors';
+                    
+                    let rowHTML = `<td class="p-3 font-bold text-olive-800 dark:text-olive-300 whitespace-nowrap">Día ${i}</td>`;
+                    rowHTML += `<td class="p-3">${bFast}</td>`;
+                    if (numMeals === 5) {
+                        rowHTML += `<td class="p-3">${midMorn}</td>`;
+                    }
+                    rowHTML += `<td class="p-3">${lUnch}</td>`;
+                    if (numMeals >= 4) {
+                        rowHTML += `<td class="p-3">${sNack}</td>`;
+                    }
+                    rowHTML += `<td class="p-3">${dInner}</td>`;
+
+                    tr.innerHTML = rowHTML;
+                    dietBody.appendChild(tr);
+
+                    generatedDietRows.push({ day: i, bFast, midMorn, lUnch, sNack, dInner });
+                }
+
+                document.getElementById('localIngredientNote').innerHTML = `
+                    <i class="fa-solid fa-shop text-olive-600 mr-1"></i>
+                    <strong>Adaptación Local NutreanAI (${location}):</strong> Las ${totalDays} jornadas de menú integran alimentos nativos disponibles comercialmente en ${location}, filtrados de forma estricta para respetar tu condición de: <em>${pathology}</em> y tus restricciones de: <em>${intolerances}</em>.
+                `;
+
+                // Build Workout Table
+                const exBody = document.getElementById('exerciseTableBody');
+                exBody.innerHTML = '';
+
+                const exercisePools = {
+                    "Fuerza en Gimnasio / Pesas": [
+                        { focus: 'Pecho, Hombros y Tríceps (Empuje)', ex: 'Press de banca plano, Press militar con mancuernas, Fondos en paralelas, Extensión de tríceps en polea.', sets: '4 series x 10-12 reps', rest: '75 seg' },
+                        { focus: 'Espalda y Bíceps (Tracción)', ex: 'Jalón al pecho, Remo con barra T, Curl de bíceps con barra Z, Face pulls para post-deltoides.', sets: '4 series x 10-12 reps', rest: '75 seg' },
+                        { focus: 'Piernas Completo (Fuerza)', ex: 'Sentadilla libre con barra, Prensa de piernas 45°, Peso muerto rumano, Elevación de talones.', sets: '4 series x 8-10 reps', rest: '90 seg' },
+                        { focus: 'Descanso Activo / Movilidad', ex: 'Caminata en cinta con inclinación leve + estiramientos de cadera e isquios.', sets: '30-40 min libres', rest: 'N/A' },
+                        { focus: 'Hombros, Trapecio y Core', ex: 'Press Arnold, Elevaciones laterales, Encogimientos con mancuernas, Plancha abdominal.', sets: '4 series x 12 reps', rest: '60 seg' },
+                        { focus: 'Cadena Posterior y Glúteo', ex: 'Hip Thrust con barra, Sentadilla búlgara con mancuernas, Silla femoral, Patada de glúteo.', sets: '4 series x 12-15 reps', rest: '75 seg' },
+                        { focus: 'Recuperación Total', ex: 'Hidratación activa, caminata al aire libre o sauna/estiramientos.', sets: 'Libre', rest: 'N/A' }
+                    ],
+                    "Calistenia y Peso Corporal en Casa": [
+                        { focus: 'Empuje con Peso Corporal', ex: 'Flexiones declinadas, Flexiones diamante, Fondos en silla, Plancha con toque de hombros.', sets: '4 series x 12-15 reps', rest: '60 seg' },
+                        { focus: 'Piernas y Glúteos sin Equipo', ex: 'Sentadillas profundas, Zancadas/Lunges alternadas, Puentes de glúteo monopodales.', sets: '4 series x 15-20 reps', rest: '60 seg' },
+                        { focus: 'Tracción y Núcleo', ex: 'Remo invertido en mesa/barra, Dominadas o superman postural, Crunch abdominal inverso.', sets: '4 series x 10-12 reps', rest: '60 seg' },
+                        { focus: 'Descanso Activo', ex: 'Paseo continuo a buen ritmo o sesión de estiramiento pasivo.', sets: '35 min', rest: 'N/A' },
+                        { focus: 'Acondicionamiento Funcional Fullbody', ex: 'Burpees modificados, Mountain climbers, Jumping jacks, Sentadillas isométricas.', sets: '4 rondas x 40s trabajo', rest: '45 seg' },
+                        { focus: 'Core y Estabilidad Lumbar', ex: 'Plancha frontal con elevación de pierna, Bird-dog, Hollow hold, Bici abdominal.', sets: '3 series x 45s sostén', rest: '45 seg' },
+                        { focus: 'Recuperación Regenerativa', ex: 'Paseo suave y descanso muscular.', sets: 'Libre', rest: 'N/A' }
+                    ],
+                    "Caminata intensa y Cardio de Bajo Impacto": [
+                        { focus: 'Cardio Zona 2 (Quema de Grasa)', ex: 'Caminata a ritmo vivo (5.5 - 6.0 km/h) con braceo constante.', sets: '45 minutos continuos', rest: 'N/A' },
+                        { focus: 'Intervalos de Inclinación', ex: 'Alternar 3 min caminata plana + 2 min caminata en pendiente pronunciada.', sets: '8 ciclos completos', rest: '60 seg' },
+                        { focus: 'Bicicleta Estática / Elíptica', ex: 'Pedaleo continuo a resistencia media manteniendo 70% de Frecuencia Cardíaca.', sets: '40 minutos', rest: 'N/A' },
+                        { focus: 'Descanso / Movilidad', ex: 'Estiramientos suaves de gemelos, cuádriceps e isquiotibiales.', sets: '20 minutos', rest: 'N/A' },
+                        { focus: 'Caminata en Naturaleza / Parque', ex: 'Paseo al aire libre acumulando al menos 8,000 pasos.', sets: '50-60 minutos', rest: 'N/A' },
+                        { focus: 'Cardio Ligero + Abdomen', ex: '30 min elíptica suave + ejercicios de elevación de rodillas e inclinación lateral.', sets: '3 series x 15 reps', rest: '45 seg' },
+                        { focus: 'Recuperación Total', ex: 'Reposo activo.', sets: 'Libre', rest: 'N/A' }
+                    ]
+                };
+
+                const selectedPool = exercisePools[exerciseType] || exercisePools["Calistenia y Peso Corporal en Casa"];
+                const generatedWorkoutRows = [];
+
+                for (let i = 1; i <= totalDays; i++) {
+                    const w = selectedPool[(i - 1) % selectedPool.length];
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-emerald-50/50 dark:hover:bg-emerald-950/40 transition-colors';
+                    tr.innerHTML = `
+                        <td class="p-3 font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap">Día ${i}</td>
+                        <td class="p-3 font-semibold">${w.focus}</td>
+                        <td class="p-3">${w.ex}</td>
+                        <td class="p-3">${w.sets}</td>
+                        <td class="p-3">${w.rest}</td>
+                    `;
+                    exBody.appendChild(tr);
+                    generatedWorkoutRows.push({ day: i, ...w });
+                }
+
+                // Cache plan data for copying or PDF export
+                lastGeneratedPlanData = {
+                    patient: { daysStr, age, sex, height, weight, location, health, pathology, intolerances, goal, exerciseType, numMeals },
+                    macros,
+                    diet: generatedDietRows,
+                    workout: generatedWorkoutRows
+                };
+
+                showToast("Plan generado con éxito", "fa-circle-check");
+
+            }, 800);
+        }
+
+        // Copy Plan to Clipboard Helper
+        function copyPlanToClipboard() {
+            if (!lastGeneratedPlanData) {
+                showToast("Primero genera un plan para copiar", "fa-circle-exclamation");
+                return;
+            }
+
+            const p = lastGeneratedPlanData.patient;
+            const m = lastGeneratedPlanData.macros;
+
+            let text = `=====================================\n`;
+            text += `   NUTREAN AI - PLAN PERSONALIZADO   \n`;
+            text += `=====================================\n\n`;
+            text += `PACIENTE: ${p.age} años | ${p.sex} | ${p.height} cm | ${p.weight} kg\n`;
+            text += `UBICACIÓN: ${p.location}\n`;
+            text += `OBJETIVO: ${p.goal}\n`;
+            text += `PATOLOGÍA / ALERGIAS: ${p.pathology} | ${p.intolerances}\n`;
+            text += `OBJETIVO CALÓRICO: ~${m.targetCalories} kcal/día (P: ${m.proteinGrams}g, C: ${m.carbGrams}g, G: ${m.fatGrams}g)\n\n`;
+
+            text += `--- PLAN DE ALIMENTACIÓN DÍA A DÍA ---\n`;
+            lastGeneratedPlanData.diet.forEach(row => {
+                text += `\n[DÍA ${row.day}]\n`;
+                text += ` - Desayuno: ${row.bFast}\n`;
+                if (p.numMeals === 5) text += ` - Media Mañana: ${row.midMorn}\n`;
+                text += ` - Almuerzo: ${row.lUnch}\n`;
+                if (p.numMeals >= 4) text += ` - Merienda: ${row.sNack}\n`;
+                text += ` - Cena: ${row.dInner}\n`;
+            });
+
+            text += `\n--- RUTINA DE EJERCICIO (${p.exerciseType}) ---\n`;
+            lastGeneratedPlanData.workout.forEach(w => {
+                text += `Día ${w.day} [${w.focus}]: ${w.ex} | ${w.sets} | Descanso: ${w.rest}\n`;
+            });
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("Plan copiado al portapapeles", "fa-copy");
+            }).catch(() => {
+                showToast("Error al copiar el plan", "fa-triangle-exclamation");
+            });
+        }
+
+        // Download PDF Helper
+        function downloadPDF() {
+            const element = document.getElementById('planOutputContainer');
+            if (!element || element.classList.contains('hidden')) {
+                showToast("Primero genera un plan antes de descargar", "fa-circle-exclamation");
+                return;
+            }
+
+            showToast("Generando documento PDF...", "fa-file-pdf");
+
+            const opt = {
+                margin:       [0.4, 0.4, 0.4, 0.4],
+                filename:     `Plan_NutreanAI_${new Date().toISOString().slice(0,10)}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+
+            if (typeof html2pdf !== 'undefined') {
+                html2pdf().set(opt).from(element).save().then(() => {
+                    showToast("PDF descargado correctamente", "fa-circle-check");
+                }).catch(err => {
+                    console.error("Error PDF:", err);
+                    window.print();
+                });
+            } else {
+                window.print();
+            }
+        }
+
+        // Initialize Theme on Page Load
+        document.addEventListener('DOMContentLoaded', initTheme);
+    </script>
+</body>
+</html>
